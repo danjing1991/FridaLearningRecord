@@ -1,0 +1,143 @@
+// 示例
+# Trace recv* and send* APIs in Safari, insert library names
+# in logging
+$ frida-trace --decorate -i "recv*" -i "send*" Safari
+
+# Trace ObjC method calls in Safari
+$ frida-trace -m "-[NSView drawRect:]" Safari
+
+# Launch SnapChat on your iPhone and trace crypto API calls
+$ frida-trace \
+    -U \
+    -f com.toyopagroup.picaboo \
+    -I "libcommonCrypto*"
+
+# Launch YouTube on your Android device and trace Java methods
+# with “certificate” in their signature (s), ignoring case (i)
+# and only searching in user-defined classes (u)
+$ frida-trace
+    -U \
+    -f com.google.android.youtube \
+    --runtime=v8 \
+    -j '*!*certificate*/isu'
+
+# Trace all JNI functions in Samsung FaceService app on Android
+$ frida-trace -U -i "Java_*" com.samsung.faceservice
+
+# Trace a Windows process's calls to "mem*" functions in msvcrt.dll
+$ frida-trace -p 1372 -i "msvcrt.dll!*mem*"
+
+# Trace all functions matching "*open*" in the process except
+# in msvcrt.dll
+$ frida-trace -p 1372 -i "*open*" -x "msvcrt.dll!*open*"
+
+# Trace an unexported function in libjpeg.so
+$ frida-trace -p 1372 -a "libjpeg.so!0x4793c"
+
+
+@>frida-trace --help
+Usage: frida-trace [options] target
+
+Options:
+  --version             show program's version number and exit
+  -h, --help            show this help message and exit
+  -D ID, --device=ID    connect to device with the given ID
+  -U, --usb             connect to USB device
+  -R, --remote          connect to remote frida-server
+  -H HOST, --host=HOST  connect to remote frida-server on HOST
+  -f FILE, --file=FILE  spawn FILE
+  -F, --attach-frontmost
+                        attach to frontmost application
+  -n NAME, --attach-name=NAME
+                        attach to NAME
+  -p PID, --attach-pid=PID
+                        attach to PID
+  --stdio=inherit|pipe  stdio behavior when spawning (defaults
+                        to “inherit”)
+  --aux=option          set aux option when spawning, such as
+                        “uid=(int)42” (supported types are:
+                        string, bool, int)
+  --runtime=duk|v8      script runtime to use
+  --debug               enable the Node.js compatible script debugger
+  --squelch-crash       if enabled, will not dump crash report
+                        to console
+  -O FILE, --options-file=FILE
+                        pass command line options via text file
+  -I MODULE, --include-module=MODULE
+                        include MODULE
+  -X MODULE, --exclude-module=MODULE
+                        exclude MODULE
+  -i FUNCTION, --include=FUNCTION
+                        include [MODULE]![FUNCTION]
+  -x FUNCTION, --exclude=FUNCTION
+                        exclude [MODULE]![FUNCTION]
+  -a MODULE!OFFSET, --add=MODULE!OFFSET
+                        add MODULE!OFFSET
+  -T, --include-imports
+                        include program's imports
+  -t MODULE, --include-module-imports=MODULE
+                        include MODULE imports
+  -m OBJC_METHOD, --include-objc-method=OBJC_METHOD
+                        include OBJC_METHOD
+  -M OBJC_METHOD, --exclude-objc-method=OBJC_METHOD
+                        exclude OBJC_METHOD
+  -j JAVA_METHOD, --include-java-method=JAVA_METHOD
+                        include JAVA_METHOD
+  -J JAVA_METHOD, --exclude-java-method=JAVA_METHOD
+                        exclude JAVA_METHOD
+  -s DEBUG_SYMBOL, --include-debug-symbol=DEBUG_SYMBOL
+                        include DEBUG_SYMBOL
+  -q, --quiet           do not format output messages
+  -d, --decorate        add module name to generated onEnter
+                        log statement
+  -S PATH, --init-session=PATH
+                        path to JavaScript file used to initialize
+                        the session
+  -P PARAMETERS_JSON, --parameters=PARAMETERS_JSON
+                        parameters as JSON, exposed as a global named
+                        'parameters'
+  -o OUTPUT, --output=OUTPUT
+                        dump messages to file
+
+// 包含或排除指定模块的指定方法
+-i, -x: include/exclude function (glob-based)
+These options enable you to include or exclude matching functions according to your needs. These are flexible options, allowing a granularity ranging from all functions in all modules down to a single function in a specific module.
+
+frida-trace will generate a JavaScript handler file for each function matched by the -i option.
+
+The -i / -x options differ syntactically from their uppercase counterparts in that they accept any of the following forms (MODULE and FUNCTION are both glob patterns):
+
+- MODULE!FUNCTION
+- FUNCTION
+- !FUNCTION
+- MODULE!
+Here are some examples and their descriptions:
+
+OPTION VALUE	DESCRIPTION
+-i “msvcrt.dll!cpy”	Matches all functions with ‘cpy’ in its name, ONLY in msvcrt.dll
+-i “free”	Matches all functions with ‘free’ in its name in ALL modules
+-i “!free”	Identical to -i “free”
+-i “gdi32.dll!”	Trace all functions in gdi32.dll (identical to -I “gdi32.dll”)
+
+// 示例
+-i "str*" -i "mem*" -X "msvcrt.dll"
+'-i "str*"'
+matches 80 functions in 3 modules, working set has 80 entries
+'-i "mem*"'
+matches 18 functions in 3 modules, working set has 98 entries
+'-X "msvcrt.dll"'
+removes the 28 "str" and 6 "mem" functions originating in msvcrt.dll, final working set has 64 entries.
+-i "str*" -X "msvcrt.dll" -i "mem*"
+'-i "str*"'
+matches 80 functions in 3 modules, working set has 80 entries
+'-X "msvcrt.dll"'
+removes the 28 "str" functions originating in msvcrt.dll, working set has 52 entries.
+'-i "mem*"'
+matches 18 functions in 3 modules including msvcrt.dll, final working set has 70 entries
+-X "msvcrt.dll" -i "str*" -i "mem*"
+'-X "msvcrt.dll"'
+tries to remove the 28 "str" and 6 "mem" functions originating in msvcrt.dll. Since the working set is empty, there is nothing to remove, working set has 0 entries.
+'-i "str*"'
+matches 80 functions in 3 modules, working set has 80 entries
+'-i "mem*"'
+matches 18 functions in 3 modules, final working set has 98 entries

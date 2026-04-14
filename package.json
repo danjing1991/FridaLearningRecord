@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@types/frida-gum": "^18.5.1",
+    "frida-compile": "^16.4.1"
+  }
+}
